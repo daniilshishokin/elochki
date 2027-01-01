@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Мои ёлочки</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+body{margin:0;font-family:sans-serif;transition:.4s}
+body.night{--bg:#0b1535;--card:#16224d;--tx:#fff}
+body.day{--bg:#eaf4ff;--card:#fff;--tx:#123}
+body{background:var(--bg);color:var(--tx)}
+#top{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:var(--card)}
+#map{height:calc(100vh - 56px)}
+body.night .leaflet-tile{filter:invert(1) hue-rotate(200deg) brightness(.7)}
+body.day .leaflet-tile{filter:brightness(1.1) saturate(.6)}
+button{border:0;border-radius:8px;padding:8px 12px;cursor:pointer;background:#d22;color:#fff;margin-left:6px}
+#panel{position:fixed;right:0;top:56px;bottom:0;width:340px;max-width:100%;background:var(--card);padding:14px;overflow:auto;transform:translateX(100%);transition:.3s;z-index:1000}
+#panel.open{transform:none}
+#panel img,#panel video{width:100%;border-radius:8px;margin:6px 0}
+input,textarea{width:100%;box-sizing:border-box;margin:4px 0;padding:6px}
+.tree{font-size:30px;filter:drop-shadow(0 0 6px gold)}
+body.day .tree{filter:none}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:999}
+#lights{position:fixed;top:56px;left:0;right:0;height:10px;z-index:998;pointer-events:none;background:repeating-linear-gradient(90deg,red 0 10px,gold 10px 20px,lime 20px 30px,cyan 30px 40px);animation:bl 1s infinite alternate}
+body.day #lights{display:none}
+@keyframes bl{to{opacity:.3}}
+</style></head>
+<body class="night">
+<div id="top"><b>🎄 Где я был: <span id="cnt">0</span></b>
+<span><button id="theme">☀️ Светлая</button><button id="clr">Сбросить</button></span></div>
+<div id="lights"></div><div id="map"></div><canvas id="snow"></canvas>
+<div id="panel"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+let places=JSON.parse(localStorage.getItem('places')||'[]');
+const save=()=>{try{localStorage.setItem('places',JSON.stringify(places))}catch(e){alert('Память браузера заполнена, файл слишком большой')}};
+const map=L.map('map',{worldCopyJump:true}).setView([30,20],2);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+const icon=L.divIcon({html:'<div class="tree">🎄</div>',className:'',iconSize:[30,30],iconAnchor:[15,28]});
+const panel=document.getElementById('panel');
+let markers={};
+function draw(){Object.values(markers).forEach(m=>map.removeLayer(m));markers={};
+places.forEach(p=>{markers[p.id]=L.marker([p.lat,p.lng],{icon}).addTo(map).on('click',()=>show(p.id))});
+cnt.textContent=places.length;}
+map.on('click',e=>{const n=prompt('Как называется место? (Египет, Москва...)');if(!n)return;
+const p={id:Date.now(),name:n,lat:e.latlng.lat,lng:e.latlng.lng,note:'',date:'',files:[]};places.push(p);save();draw();show(p.id);});
+function show(id){const p=places.find(x=>x.id==id);panel.classList.add('open');
+panel.innerHTML=`<button onclick="panel.classList.remove('open')">✖</button>
+<h2>🎄 ${p.name}</h2><input type="date" id="d" value="${p.date}">
+<textarea id="n" rows="3" placeholder="Заметка">${p.note}</textarea>
+<input type="file" id="f" accept="image/*,video/*" multiple>
+<div>${p.files.map(f=>f.type.startsWith('video')?`<video controls src="${f.data}"></video>`:`<img src="${f.data}">`).join('')}</div>
+<button id="sv">Сохранить</button><button id="del">Удалить</button>`;
+f.onchange=async()=>{for(const file of f.files){const data=await new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(file)});p.files.push({type:file.type,data});}save();show(id);};
+sv.onclick=()=>{p.note=n.value;p.date=d.value;save();panel.classList.remove('open');stars();};
+del.onclick=()=>{places=places.filter(x=>x.id!=id);save();draw();panel.classList.remove('open');};}
+theme.onclick=()=>{const night=document.body.classList.contains('night');
+document.body.className=night?'day':'night';theme.textContent=night?'🌙 Тёмная':'☀️ Светлая';};
+clr.onclick=()=>{if(confirm('Удалить все места?')){places=[];save();draw();}};
+function stars(){const m=places.length;if([1,5,10,20].includes(m))alert('🎁 Новый значок: '+m+' мест!');}
+const c=document.getElementById('snow'),x=c.getContext('2d');
+function rs(){c.width=innerWidth;c.height=innerHeight}rs();onresize=rs;
+const fl=Array.from({length:120},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*3+1,s:Math.random()+.5}));
+(function loop(){x.clearRect(0,0,c.width,c.height);x.fillStyle=document.body.classList.contains('day')?'#9cc':'#fff';
+fl.forEach(f=>{f.y+=f.s;if(f.y>c.height){f.y=0;f.x=Math.random()*c.width}x.beginPath();x.arc(f.x,f.y,f.r,0,7);x.fill()});requestAnimationFrame(loop)})();
+draw();
+</script></body></html>
