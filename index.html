@@ -64,3 +64,10 @@ const fl=Array.from({length:120},()=>({x:Math.random()*innerWidth,y:Math.random(
 fl.forEach(f=>{f.y+=f.s;if(f.y>c.height){f.y=0;f.x=Math.random()*c.width}x.beginPath();x.arc(f.x,f.y,f.r,0,7);x.fill()});requestAnimationFrame(loop)})();
 draw();
 </script></body></html>
+const tiles = L.tileLayer(
+  'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+  {
+    maxZoom: 20,
+    attribution: '© OpenStreetMap'
+  }
+).addTo(map);
